@@ -142,6 +142,15 @@ namespace Unosquare.FFME
         public RendererOptions RendererOptions { get; } = new RendererOptions();
 
         /// <summary>
+        /// Gets or sets whether the picture is held on the last frame written. While held, the
+        /// video renderer skips copying decoded frames into the target bitmap, so the bitmap never
+        /// changes and nothing above it is invalidated. Decoding, the clock, audio and media-end
+        /// detection keep running; the next frame due after release is written as usual.
+        /// Set and read on the element's dispatcher thread.
+        /// </summary>
+        public bool HoldVideoFrame { get; set; }
+
+        /// <summary>
         /// The GUI context used to create this media element.
         /// </summary>
         internal IGuiContext GuiContext { get; private set; }

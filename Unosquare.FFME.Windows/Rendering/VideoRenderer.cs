@@ -106,8 +106,9 @@
             {
                 try
                 {
-                    // Prepare and write frame data
-                    if (PrepareVideoFrameBuffer(block))
+                    // Prepare and write frame data, unless the picture is held (HoldVideoFrame):
+                    // a held bitmap stays untouched so caches above it stay valid.
+                    if (MediaElement?.HoldVideoFrame != true && PrepareVideoFrameBuffer(block))
                         WriteVideoFrameBuffer(block, clockPosition);
                 }
                 catch (Exception ex)
