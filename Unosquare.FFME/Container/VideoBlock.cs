@@ -96,8 +96,9 @@
         /// </summary>
         /// <param name="source">The source.</param>
         /// <param name="pixelFormat">The pixel format.</param>
+        /// <param name="divisor">How many times smaller than the source the picture is.</param>
         /// <returns>True if the allocation was successful.</returns>
-        internal unsafe bool Allocate(VideoFrame source, AVPixelFormat pixelFormat)
+        internal unsafe bool Allocate(VideoFrame source, AVPixelFormat pixelFormat, int divisor)
         {
             // sws_scale's SIMD output kernel writes destination pixels in 16-pixel-wide
             // chunks. When the visible width isn't a multiple of 16, the tail chunk
@@ -107,8 +108,8 @@
             // so the tail writes land in our own padding instead of someone else's
             // memory. PixelWidth still reflects the visible region; the renderer
             // copies row-by-row to skip past the right-edge padding.
-            var visibleWidth = source.Pointer->width;
-            var visibleHeight = source.Pointer->height;
+            var visibleWidth = source.Pointer->width / divisor;
+            var visibleHeight = source.Pointer->height / divisor;
             var alignedWidth = (visibleWidth + 15) & ~15;
 
             var targetLength = ffmpeg.av_image_get_buffer_size(pixelFormat, alignedWidth, visibleHeight, 1);

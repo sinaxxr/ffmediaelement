@@ -39,7 +39,38 @@
             IsHitTestVisible = false;
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
-            InitializeComponent();
+
+            // Show some preview of the text
+            if (!Library.IsInDesignMode)
+                return;
+
+            // Line 11 (index 10) preview
+            Buffer.SetText(10, "L11: Closed Captions (preview)");
+
+            // Line 12 (index 11) preview
+            Buffer.SetText(11, "L12: Closed Captions (preview)");
+
+            PaintBuffer();
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether the buffer holds any character to display.
+        /// </summary>
+        private bool HasDisplayText
+        {
+            get
+            {
+                foreach (var row in Buffer.State.Values)
+                {
+                    foreach (var cell in row.Values)
+                    {
+                        if (!string.IsNullOrEmpty(cell.Display.Text))
+                            return true;
+                    }
+                }
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -73,7 +104,8 @@
         }
 
         /// <summary>
-        /// Initializes the component.
+        /// Builds the character grid. It holds 960 elements and most media carries no captions, so
+        /// it is only built for the first character to display.
         /// </summary>
         private void InitializeComponent()
         {
@@ -131,18 +163,6 @@
                     letterText.Name = $"TX_{rowIndex:00}_{columnIndex:00}";
                 }
             }
-
-            // Show some preview of the text
-            if (!Library.IsInDesignMode)
-                return;
-
-            // Line 11 (index 10) preview
-            Buffer.SetText(10, "L11: Closed Captions (preview)");
-
-            // Line 12 (index 11) preview
-            Buffer.SetText(11, "L12: Closed Captions (preview)");
-
-            PaintBuffer();
         }
 
         /// <summary>
@@ -151,6 +171,12 @@
         /// </summary>
         private void PaintBuffer()
         {
+            if (CaptionsGrid == null)
+            {
+                if (!HasDisplayText) return;
+                InitializeComponent();
+            }
+
             TextBlock block;
             ClosedCaptionsCellState cell;
             Border border;

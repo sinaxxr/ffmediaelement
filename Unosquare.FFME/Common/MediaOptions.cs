@@ -72,6 +72,20 @@
         public string VideoFilter { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets how many pixels wide the video is really shown.
+        /// Pictures are delivered at a half, a third or a quarter of their size when that
+        /// still covers it. 0 delivers full pictures. Can be changed while playing.
+        /// This is an FFME-only property -- Not a port of ffmpeg.
+        /// </summary>
+        public int VideoDisplayWidth { get; set; }
+
+        /// <summary>
+        /// Gets or sets how many pixels high the video is really shown.
+        /// See <see cref="VideoDisplayWidth"/>.
+        /// </summary>
+        public int VideoDisplayHeight { get; set; }
+
+        /// <summary>
         /// Specifies a forced FPS value for the input video stream.
         /// </summary>
         public double VideoForcedFps { get; set; }

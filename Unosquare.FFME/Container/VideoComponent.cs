@@ -90,6 +90,12 @@ internal sealed unsafe class VideoComponent : MediaComponent
     public static SwsFlags ScalerFlags { get; } = SwsFlags.SWS_POINT;
 
     /// <summary>
+    /// Gets the video scaler flags used when pictures are delivered smaller than the source.
+    /// Averages the pixels it drops. Without full chroma, grays came out 1 to 2 levels purple.
+    /// </summary>
+    public static SwsFlags ShrinkFlags { get; } = SwsFlags.SWS_AREA | SwsFlags.SWS_FULL_CHR_H_INT;
+
+    /// <summary>
     /// Gets the base frame rate as reported by the stream component.
     /// All discrete timestamps can be represented in this frame rate.
     /// </summary>
@@ -212,16 +218,19 @@ internal sealed unsafe class VideoComponent : MediaComponent
         if (input is not VideoFrame source || output is not VideoBlock target)
             throw new ArgumentNullException($"{nameof(input)} and {nameof(output)} are either null or not of a compatible media type '{MediaType}'");
 
+        // Pictures much larger than they are shown cost time in every copy on their way to the screen.
+        var divisor = GetPictureDivisor(source.Pointer->width, source.Pointer->height);
+
         // Retrieve a suitable scaler or create it on the fly
         var newScaler = ffmpeg.sws_getCachedContext(
             Scaler,
             source.Pointer->width,
             source.Pointer->height,
             NormalizePixelFormat(source.Pointer),
-            source.Pointer->width,
-            source.Pointer->height,
+            source.Pointer->width / divisor,
+            source.Pointer->height / divisor,
             Constants.VideoPixelFormat,
-            (int)ScalerFlags,
+            (int)(divisor == 1 ? ScalerFlags : ShrinkFlags),
             null,
             null,
             null);
@@ -242,7 +251,7 @@ internal sealed unsafe class VideoComponent : MediaComponent
         }
 
         // Perform scaling and save the data to our unmanaged buffer pointer
-        if (target.Allocate(source, Constants.VideoPixelFormat)
+        if (target.Allocate(source, Constants.VideoPixelFormat, divisor)
             && target.TryAcquireWriterLock(out var writeLock))
         {
             using (writeLock)
@@ -479,6 +488,22 @@ internal sealed unsafe class VideoComponent : MediaComponent
     /// <returns>The length of the hypotenuse.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static double ComputeHypotenuse(double a, double b) => Math.Sqrt((a * a) + (b * b));
+
+    /// <summary>
+    /// Gets how many times smaller pictures can be delivered and still cover the size they are shown at.
+    /// </summary>
+    /// <param name="width">The width of the decoded picture.</param>
+    /// <param name="height">The height of the decoded picture.</param>
+    /// <returns>1 (full size) to 4.</returns>
+    private int GetPictureDivisor(int width, int height)
+    {
+        const int MaxDivisor = 4;
+        var shownWidth = Container?.MediaOptions?.VideoDisplayWidth ?? 0;
+        var shownHeight = Container?.MediaOptions?.VideoDisplayHeight ?? 0;
+        if (shownWidth <= 0 || shownHeight <= 0) return 1;
+
+        return Math.Clamp(Math.Min(width / shownWidth, height / shownHeight), 1, MaxDivisor);
+    }
 
     /// <summary>
     /// Computes the frame filter arguments that are appropriate for the video filtering chain.
